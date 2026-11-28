@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2563eb">
+<title>错题本 · 完整版</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./extra.css">
+</head>
+<body>
+
+<header>
+  <div class="title">错题本 <span class="ver">完整版</span></div>
+  <div class="head-right">
+    <button class="icon-btn" id="btnStats" title="学情统计">📊</button>
+    <button class="icon-btn" id="btnReview" title="今日复习">🔁</button>
+    <span class="count" id="count">0 张</span>
+    <button class="icon-btn" id="btnCam" title="只调相机">📷</button>
+  </div>
+</header>
+
+<div id="envTip">⚠️ <b>当前像是在微信 / App 内置浏览器里打开</b>，拍照和下载可能被拦截。<br>请点右上角「···」→ <b>「在浏览器打开」</b>（Safari / Chrome / 系统浏览器）。</div>
+<div id="dropHint">松手即可加入图片 · 电脑端也可 Ctrl/⌘+V 粘贴截图</div>
+
+<main>
+  <details class="panel" id="settingsPanel">
+    <summary>打印 / 组卷设置 <span class="sum-sub" id="sumSub"></span></summary>
+    <div class="panel-bd">
+      <div class="grid2">
+        <div><label>默认科目</label><input type="text" id="setSubject" value="数学"></div>
+        <div><label>每页题数</label><select id="setPerPage"><option value="1">1 题 / 页</option><option value="2">2 题 / 页（省纸）</option><option value="3">3 题 / 页</option></select></div>
+        <div><label>清晰度</label><select id="setDpi"><option value="200">高清 200 DPI</option><option value="150">标准 150 DPI</option></select></div>
+        <div><label>组卷模式</label><select id="setWrite"><option value="1">书写模式（留足横线）</option><option value="0">省纸模式（3 行）</option></select></div>
+      </div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="setNote" checked> 打印错因 / 正解</label>
+        <label class="chk"><input type="checkbox" id="setRedo" checked> 留重做横线</label>
+        <label class="chk"><input type="checkbox" id="setSmart" checked> <b>题目不跨页（智能拼接）</b></label>
+        <label class="chk"><input type="checkbox" id="setAll"> 导出全部（忽略筛选）</label>
+      </div>
+      <p class="tip">「题目不跨页」会在题与题之间的空白带切页；若一整题比一页还高且无空白带，就把整题等比合到一页，绝不再把一行字切两半。关掉则按页剩余空间硬切、跨页连续。</p>
+      <div class="row">
+        <button class="btn btn-line btn-sm" id="btnApplySubject">科目应用到全部</button>
+        <button class="btn btn-line btn-sm" id="btnPreview">预览 PDF</button>
+      </div>
+    </div>
+  </details>
+
+  <div class="panel filter">
+    <div class="seg" id="filterSeg">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="due">待复习</button>
+      <button data-f="weak">未掌握</button>
+      <button data-f="done">已掌握</button>
+    </div>
+    <div class="grid2" style="margin-top:9px">
+      <div><label>科目</label><select id="filterSubject"><option value="">全部科目</option></select></div>
+      <div><label>错因</label><select id="filterCause"><option value="">全部错因</option></select></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="filterText" placeholder="搜知识点 / 复盘笔记">
+      <span class="spacer"></span>
+      <span class="mini" id="filteredCount"></span>
+    </div>
+  </div>
+
+  <div id="progress"></div>
+  <div id="grid" class="grid"></div>
+
+  <div class="panel" id="emptyBox">
+    <div class="empty">
+      <div class="empty-icon">📄</div>
+      <b>还没有错题</b>
+      点下面「＋ 添加图片」拍一张，或一次选一整套<br>
+      <span class="warn">点按钮没反应？多半是在微信/APP 预览里打开的，请用系统浏览器</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>本机数据</h2>
+    <div class="row">
+      <button class="btn btn-line btn-sm" id="btnExport">导出存档</button>
+      <button class="btn btn-line btn-sm" id="btnImport">载入存档</button>
+      <button class="btn btn-danger btn-sm" id="btnClear">清空</button>
+      <input type="file" id="archiveInput" accept="application/json,.json" hidden>
+    </div>
+    <p class="tip" id="dbTip">图片只存在这台设备的浏览器里，不上传。换设备 / 清缓存前请导出存档或 PDF。</p>
+  </div>
+</main>
+
+<div class="bar">
+  <button class="btn btn-ghost" id="btnAdd">＋ 添加图片</button>
+  <button class="btn btn-line" id="btnStitch" disabled>拼接 <span id="selCount"></span></button>
+  <button class="btn btn-primary" id="btnPdf" disabled>生成 PDF</button>
+  <input type="file" id="fileInput" accept="image/*" multiple hidden>
+  <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 编辑 / 裁剪 -->
+<div class="modal" id="editor">
+  <div class="modal-head">
+    <button class="txt-btn" id="edCancel">取消</button>
+    <span>编辑题目</span>
+    <button class="txt-btn strong" id="edApply">完成</button>
+  </div>
+  <div class="modal-body">
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage">
+        <canvas id="editCanvas"></canvas>
+        <div class="crop" id="cropBox">
+          <div class="h nw" data-h="nw"></div><div class="h ne" data-h="ne"></div>
+          <div class="h sw" data-h="sw"></div><div class="h se" data-h="se"></div>
+        </div>
+      </div>
+    </div>
+    <div class="meta-panel" id="metaPanel">
+      <div class="modes" id="edModes">
+        <button data-m="original">原图</button><button data-m="clear">清晰</button>
+        <button data-m="bw">黑白</button><button data-m="erase">去手写</button>
+      </div>
+      <div class="sliders">
+        <div><div class="lab"><span>亮度</span><span id="vBright"></span></div><input type="range" id="edBright" min="0.6" max="1.6" step="0.05"></div>
+        <div><div class="lab"><span>对比 / 阈值</span><span id="vContrast"></span></div><input type="range" id="edContrast" min="0.8" max="2.2" step="0.05"></div>
+      </div>
+      <div class="tools">
+        <button class="btn btn-line btn-sm" id="edRotate">↻ 旋转</button>
+        <button class="btn btn-line btn-sm" id="edReset">⤢ 全选</button>
+        <button class="btn btn-line btn-sm" id="edAuto">自动白边</button>
+        <button class="btn btn-line btn-sm" id="edSplit">✂ 自动切题</button>
+        <button class="btn btn-line btn-sm" id="edLeft">← 前移</button>
+        <button class="btn btn-danger btn-sm" id="edDelete">删除</button>
+      </div>
+      <div class="grid2 meta-fields">
+        <div><label>科目</label><input type="text" data-m="subject"></div>
+        <div><label>知识点 / 题型</label><input type="text" data-m="knowledge" placeholder="如 二次函数"></div>
+        <div><label>日期</label><input type="date" data-m="date"></div>
+        <div><label>错因</label><select data-m="cause"></select></div>
+        <div><label>掌握度</label><select data-m="level"></select></div>
+        <div><label>难度</label><select data-m="difficulty"></select></div>
+        <div class="full"><label>错因 / 正解 / 复盘</label><textarea data-m="note" rows="3" placeholder="例：漏讨论对称轴落在区间内…"></textarea></div>
+        <div class="full"><label>复习</label><div class="row"><span class="mini" id="edReviewAt"></span><span class="spacer"></span><button class="btn btn-line btn-sm" id="edReviewBtn">开始复习</button></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 跨页拼接 -->
+<div class="modal" id="stitchModal">
+  <div class="modal-head">
+    <button class="txt-btn" id="stCancel">取消</button>
+    <span>跨页拼接 · 合成一题</span>
+    <button class="txt-btn strong" id="stApply">合并</button>
+  </div>
+  <div class="modal-body stitch-body">
+    <p class="tip">把跨两页的同一道题上下拼成一张完整题图：等宽不拉伸，重叠区羽化过渡，接缝不再错位。</p>
+    <div class="stitch-preview"><canvas id="stitchCanvas"></canvas></div>
+    <div class="sliders">
+      <div><div class="lab"><span>重叠（对齐接缝）</span><span id="vOverlap"></span></div><input type="range" id="stOverlap" min="0" max="80" step="2" value="16"></div>
+      <div><div class="lab"><span>间隙</span><span id="vGap"></span></div><input type="range" id="stGap" min="0" max="40" step="2" value="0"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="stFeather" checked> 重叠区羽化混合（推荐）</label>
+    <div class="row">
+      <button class="btn btn-line btn-sm" id="stSwap">⇅ 交换上下顺序</button>
+      <label class="chk"><input type="checkbox" id="stKeep" checked> 保留原图，追加合并题</label>
+    </div>
+  </div>
+</div>
+
+<!-- 学情统计 -->
+<div class="modal" id="statsModal">
+  <div class="modal-head">
+    <button class="txt-btn" id="saClose">关闭</button>
+    <span>学情统计</span>
+    <span></span>
+  </div>
+  <div class="modal-body scroll" id="statsBody"></div>
+</div>
+
+<!-- 复习 -->
+<div class="modal" id="reviewModal">
+  <div class="modal-head">
+    <button class="txt-btn" id="rvClose">关闭</button>
+    <span>复习 · <span id="rvIdx"></span></span>
+    <span></span>
+  </div>
+  <div class="modal-body scroll">
+    <div class="review-img"><img id="rvImg" alt=""></div>
+    <div class="review-note" id="rvNote" hidden></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-line" id="rvShow">看答案 / 正解</button>
+    </div>
+    <div class="row" style="margin-top:10px" id="rvBtns" hidden>
+      <button class="btn btn-danger" data-r="bad">不认识</button>
+      <button class="btn btn-line" data-r="vague">模糊</button>
+      <button class="btn btn-primary" data-r="good">认识</button>
+    </div>
+    <p class="tip">按艾宾浩斯间隔 1 / 2 / 4 / 7 / 15 / 30 天推进；做错回到第 1 天并累计错误次数。</p>
+  </div>
+</div>
+
+<script src="./jspdf.umd.min.js"></script>
+<script src="./db.js"></script>
+<script src="./image.js"></script>
+<script src="./pdf.js"></script>
+<script src="./app.js"></script>
+<script src="./extra.js"></script>
+</body>
+</html>
